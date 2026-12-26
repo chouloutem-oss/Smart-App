@@ -3,20 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Parent demo | Pediatric Health Record Viewer</title>
+  <title>Parent Login | Pediatric Health Passport</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
     body { font-family: system-ui, sans-serif; background:#f2f7fa; color:#17344a; padding:1rem; margin: 1rem auto; max-width: 40rem; line-height: 1.4; }
     button { color:white; background:#006865; border:0; border-radius:8px; cursor:pointer; font: inherit; padding: 0.5rem 0.9rem; }
     summary, a { color:#006865; cursor:pointer }
     section { background:white; border:1px solid #dae5eb; border-radius:16px; padding:1.2rem; margin:1rem 0 }
-    h1 { font-size:clamp(1.6rem,5vw,2.1rem); line-height:1.15 }
-    h2 { margin:0; font-size:1.25rem }
     small, strong { color:#006865 }
-    button[data-role],button[data-child] { display:block; width:100%; text-align:left; padding:1rem; margin:.8rem 0 }
+    button[data-child] { display:block; width:100%; text-align:left; padding:1rem; margin:.8rem 0 }
     button[aria-pressed="true"] { outline:3px solid #17344a; outline-offset:2px }
     label { display:block; margin:.8rem 0 }
-    input { display:block; box-sizing:border-box; width:100%; font:inherit; padding:.55rem; border:1px solid #758b9b; border-radius:6px }
+    input, select { display:block; box-sizing:border-box; width:100%; font:inherit; padding:.55rem; border:1px solid #758b9b; border-radius:6px }
+    main { max-width:34rem; margin:clamp(1rem,6vh,4rem) auto }
+    h1 { color:#006865; font-size:1.1rem; margin:0; display:flex; align-items:center; gap:.6rem }
+    h1::before { content:""; width:1.4rem; height:1.4rem; background:linear-gradient(white,white) center / 56% 16% no-repeat,linear-gradient(white,white) center / 16% 56% no-repeat,#006865; border-radius:5px }
+    h2 { margin:0; font-weight:550; font-size:1.55rem; padding-bottom:.8rem; border-bottom:1px solid #dae5eb }
+    section { padding:clamp(1rem,4vw,1.8rem); box-shadow:0 5px 20px #17344a08 }
+    label { font-weight:600; font-size:.95rem }
+    input,select { margin-top:.35rem; background:white; color:inherit; font:400 1rem system-ui; min-width:0 }
+    button { font-weight:600; min-height:44px }
+    button:hover { background:#00534f }
+    #signin button { display:block; margin:1rem auto 0; min-width:8rem }
+    .notice { color:#496074; font-size:.9rem; border-bottom:1px solid #dae5eb; padding-bottom:1rem }
+    #persona { font-size:.95rem; color:#496074 }
+    #number { letter-spacing:.1em }
+    @media (max-width: 420px) {
+      select { font-size:clamp(.8rem, 3.8vw, .95rem); padding:.65rem .25rem }
+    }
     #edit { float:right }
     #logout { margin-top:1rem }
     [hidden] { display:none }
@@ -25,15 +39,22 @@
 </head>
 <body>
   <main>
-    <h1>Pediatric Health Record Viewer</h1>
-    <small>Fictional family demo · SMART on FHIR R4</small>
-    <p>Sign-in and MFA are simulations. They do not verify guardianship or grant access to health records.</p>
+    <h1>Pediatric Health Passport</h1>
     <p id="persona"></p>
     <section id="signin">
-      <h2>Simulated parent sign-in</h2>
-      <p>Choose a fictional parent. No credentials are needed.</p>
-      <button data-role="first">Aarav HTMA-Demo · First-time parent</button>
-      <button data-role="returning">Bret Abdul Hayes · Returning parent</button>
+      <h2>Parent Login</h2>
+      <form id="login" autocomplete="off">
+        <label>Parent
+          <select id="parent" required>
+            <option value="">Please Select</option>
+            <option value="first">Aarav HTMA-Demo — First-time parent</option>
+            <option value="returning">Bret Abdul Hayes — Returning parent</option>
+          </select>
+        </label>
+        <label>Password<input type="password" id="password" autocomplete="new-password" required></label>
+        <p class="notice">Simulation only. Use the prefilled demo password. Never enter a real password. This sign-in does not verify guardianship.</p>
+        <button>Log In</button>
+      </form>
     </section>
     <section id="mfa" hidden>
       <h2>Simulated multifactor authentication (MFA)</h2>
@@ -47,19 +68,19 @@
         <button id="add">Add a Child</button>
       </div>
       <div id="returning" hidden>
-        <p>Choose a previously linked fictional child. Remember the demo digits for the check after SMART approval.</p>
-        <button data-child="ossie">Ossie Rodriguez · 2014-12-07 · Demo 0002</button>
-        <button data-child="moises">Moises Rohan · 2019-03-16 · Demo 0003</button>
+        <p>Choose a previously linked fictional child.</p>
+        <button data-child="ossie">Ossie Rodriguez · December 7, 2014</button>
+        <button data-child="moises">Moises Rohan · March 16, 2019</button>
       </div>
     </section>
     <section id="identify" hidden>
       <h2>Add a Child</h2>
       <p>Use only this fictional sample. Never enter real identifiers.</p>
-      <p>Sherron Kutch · 2011-03-01 · 000000001</p>
+      <p><strong>Sherron Kutch</strong> · March 1, 2011</p>
       <form id="lookup" autocomplete="off">
         <label>Full name<input id="full" required></label>
-        <label>Date of birth<input id="birth" type="date" required></label>
-        <label>Fictional nine-digit identifier<input id="number" type="text" inputmode="numeric" pattern="[0-9]{9}" required></label>
+        <label>Date of Birth (MM/DD/YYYY)<input id="birth" type="text" placeholder="MM/DD/YYYY" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" required></label>
+        <label>Social Security Number (Fictional Demo Only)<input id="number" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Enter nine fictional digits" required></label>
         <p id="mismatch" class="error" role="alert"></p>
         <button>Search</button>
       </form>
@@ -70,7 +91,7 @@
       <p><strong id="review-name"></strong></p>
       <p>Date of birth · <span id="review-date"></span></p>
       <p>Fictional identifier · <span id="masked"></span></p>
-      <p>Next, the SMART sandbox will ask you to approve or deny access to this child's record. Only approval allows the viewer to retrieve FHIR data.</p>
+      <p>Next, the SMART sandbox will ask you to approve or deny access to this child's record. Only approval allows Pediatric Health Passport to retrieve FHIR data.</p>
       <button id="proceed"></button>
     </section>
     <details id="testing" hidden>
@@ -85,6 +106,17 @@
 
   </main>
   <script>
+    // Format the recorded calendar components without converting time zones.
+    function writtenDate(value) {
+      if (!value) return "";
+      const parts = value.split("T")[0].split("-");
+      const [year, month, day] = parts;
+      if (!month) return year;
+      const months = ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"];
+      return months[Number(month) - 1] + (day ? " " + Number(day) + "," : "") + " " + year;
+    }
+
     const el = id => document.getElementById(id);
     const children = {
       sherron: { name:"Sherron Kutch", dob:"2011-03-01", digits:"0001", id:"9184e31a-a2b3-4b8d-9032-d5377cabaa08" },
@@ -105,19 +137,53 @@
       el("returning").hidden = role !== "returning";
       show("dashboard");
     }
-    document.querySelectorAll("[data-role]").forEach(button => {
-      button.onclick = () => {
-        role = button.dataset.role;
-        show("mfa");
-      };
-    });
+    el("parent").onchange = () => {
+      el("password").value = el("parent").value ? "PassportDemo!" : "";
+    };
+    el("login").onsubmit = event => {
+      event.preventDefault();
+      role = el("parent").value;
+      el("login").reset();
+      show("mfa");
+    };
+
+    // Keep only match flags for the hidden prefix, never the entered prefix.
+    const number = el("number");
+    let prefix = [];
+    number.onbeforeinput = event => {
+      if (event.data && /[^0-9]/.test(event.data)) {
+        event.preventDefault();
+        el("mismatch").textContent = "Use digits only.";
+      }
+    };
+    number.oninput = () => {
+      const input = number.value.replaceAll("-", "");
+      const cursor = number.value.slice(0, number.selectionStart).replaceAll("-", "").length;
+      if (!/^[0-9•]{0,9}$/.test(input) || input.slice(5).includes("•")) {
+        number.value = "";
+        prefix = [];
+        el("mismatch").textContent = "Enter exactly nine fictional digits.";
+        return;
+      }
+      el("mismatch").textContent = "";
+      prefix = Array.from(input.slice(0, 5), (ch, i) => ch === "•" ? prefix[i] : ch === "0");
+      const masked = "•".repeat(prefix.length) + input.slice(5);
+      number.value = masked.slice(0, 3) + (masked.length > 3 ? "-" + masked.slice(3, 5) : "")
+        + (masked.length > 5 ? "-" + masked.slice(5) : "");
+      const position = cursor + Number(cursor > 3) + Number(cursor > 5);
+      number.setSelectionRange(position, position);
+    };
+    el("lookup").onreset = () => { prefix = []; };
     el("simulate").onclick = dashboard;
     el("add").onclick = () => show("identify");
     el("lookup").onsubmit = event => {
       event.preventDefault();
       const child = children.sherron;
+      const [year, month, day] = child.dob.split("-");
+      const displayDOB = [month, day, year].join("/");
       if (el("full").value.trim().toLowerCase() !== child.name.toLowerCase() ||
-          el("birth").value !== child.dob || el("number").value !== "00000" + child.digits) {
+          el("birth").value !== displayDOB || !prefix.every(Boolean) ||
+          number.value !== "•••-••-" + child.digits) {
         el("mismatch").textContent = "No match. Check all three fictional details and try again.";
         return;
       }
@@ -134,7 +200,7 @@
     function review(child) {
       selected = child;
       el("review-name").textContent = child.name;
-      el("review-date").textContent = child.dob;
+      el("review-date").textContent = writtenDate(child.dob);
       el("masked").textContent = "•••-••-" + child.digits;
       el("proceed").textContent = role === "first" ? "Confirm link and continue to SMART" : "Confirm and continue to SMART";
       show("review");
@@ -156,7 +222,10 @@
       role = "returning";
       dashboard();
     }
-    window.addEventListener("pagehide", () => el("lookup").reset());
+    window.addEventListener("pagehide", () => {
+      el("login").reset();
+      el("lookup").reset();
+    });
     window.addEventListener("pageshow", event => {
       if (event.persisted) location.reload();
     });

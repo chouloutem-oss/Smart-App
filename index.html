@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pediatric Health Record Viewer</title>
+  <title>Pediatric Health Passport</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
     body { margin:0; background:#f2f7fa; color:#17344a; font:1rem/1.55 system-ui,sans-serif }
@@ -25,7 +25,7 @@
 <body>
   <main>
     <small>SMART on FHIR R4 · Fictional records</small>
-    <h1>Pediatric Health Record Viewer</h1>
+    <h1>Pediatric Health Passport</h1>
     <p>Family demonstration only. The sandbox simulates patient access and does not verify guardianship.</p>
     <p id="status" role="status">Opening the parent demo…</p>
     <a href="./" id="sign-out" hidden>Sign out</a>
@@ -33,7 +33,7 @@
       <h2>Confirm child identity</h2>
       <p><strong id="name"></strong><br>Birth date · <span id="dob"></span></p>
       <div id="demo" hidden>
-        <p>Use only the fictional code from the child list. Never enter real SSN digits. This educational check does not verify identity or grant access.</p>
+        <p>Use only the fictional digits listed in the README. Never enter real SSN digits. This educational check does not verify identity or grant access.</p>
         <label for="digits">Last four SSN digits (fictional demonstration).</label>
         <input id="digits" type="text" inputmode="numeric" pattern="[0-9]{4}" required
                autocomplete="off" spellcheck="false" aria-describedby="feedback">
@@ -56,6 +56,17 @@
     </div>
   </main>
   <script>
+    // Format the recorded calendar components without converting time zones.
+    function writtenDate(value) {
+      if (!value) return "";
+      const parts = value.split("T")[0].split("-");
+      const [year, month, day] = parts;
+      if (!month) return year;
+      const months = ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"];
+      return months[Number(month) - 1] + (day ? " " + Number(day) + "," : "") + " " + year;
+    }
+
     const byId = id => document.getElementById(id);
     const statusLine = byId("status");
     const params = new URLSearchParams(location.search);
@@ -115,7 +126,7 @@
       const patient = await client.patient.read();
       if (patient.resourceType !== "Patient" || patient.id !== id) throw Error("Patient mismatch");
       byId("name").textContent = formatName(patient);
-      byId("dob").textContent = patient.birthDate || "Not recorded";
+      byId("dob").textContent = writtenDate(patient.birthDate) || "Not recorded";
       statusLine.textContent = "";
       byId("child").hidden = false;
       if (parent === "first" && demoCodes.get(id) === "0001") {
@@ -138,7 +149,7 @@
           digits.value = "";
           if (!valid || !matches) {
             feedback.textContent = valid ? "Incorrect fictional code. Try again or choose another child."
-              : "Enter exactly four digits from the child list.";
+              : "Enter exactly four fictional digits.";
             digits.focus();
             return;
           }
@@ -198,7 +209,7 @@
         const detail = document.createElement("span");
         if (vaccines) {
           label.textContent = codeText(item.vaccineCode) || "Vaccine not recorded";
-          const date = item.occurrenceDateTime?.split("T")[0] || item.occurrenceString || "Not recorded";
+          const date = writtenDate(item.occurrenceDateTime) || item.occurrenceString || "Not recorded";
           detail.textContent = "Date: " + date + " · Status: " + (item.status || "Not recorded");
         } else {
           const reactions = item.reaction || [];
