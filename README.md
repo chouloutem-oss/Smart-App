@@ -1,14 +1,31 @@
 # Pediatric Health Record Viewer
 
-A parent-facing demonstration using fictional SMART Health IT R4 records. This is a patient standalone launch. The sandbox simulates patient access. It does not authenticate a guardian or check a parent-child relationship.
+This static SMART on FHIR R4 demo uses fictional records only. Aarav HTMA-Demo and Bret Abdul Hayes are local personas. Neither is a verified guardian or a SMART identity.
 
-## Run the demonstration
+## Run locally
 
-1. From the repository root, run `python -m http.server 8000 --bind 127.0.0.1` with Python 3. Open http://127.0.0.1:8000/ in a fresh tab. After deployment from the existing Pages source, use https://chouloutem-oss.github.io/Smart-App/ instead.
-2. On **Choose a child**, imagine that registration and linking have already happened. Neither is implemented. Select a fictional child and remember the code on the button. Click **Approve** on the SMART sandbox screen.
-3. On **Confirm child identity**, check the name and birth date. Use only fictional digits. Try a wrong code first. The lists should stay hidden. Type the four digits from the child list, including leading zeros, and select **View record**.
-4. Compare the lists with the table below. **Choose another child** clears the tab's session storage for this site and returns to selection. Selecting a child starts fresh SMART authorization. **Sign out** also clears the local session. Neither action revokes a token or ends an external login.
-5. For testing only, expand **Optional sandbox testing** for **Browse patients** or **General patient login**. The external Patient Login list can include adults and is controlled by SMART. Other patients have no fictional code and use visual confirmation only.
+Check out the pediatric-viewer branch. From the repository root run `python -m http.server 8000 --bind 127.0.0.1` with Python 3 and open http://127.0.0.1:8000/ in a new tab. The site root, `launch.html` and `launch/launch.html` all lead to the simulated sign-in. GitHub Pages serves the configured publishing branch and does not preview this branch automatically.
+
+## First-time parent
+
+1. Select **Aarav HTMA-Demo** and click **Simulate approval** on the simulated MFA screen. No password, second device, message or verification code is involved.
+2. Choose **Add a Child**. Enter **Sherron Kutch**, **2011-03-01** and **000000001**. Never use real identifiers. Try **000000002** first to see the no-match message. This search compares all three fields locally against one fictional sample.
+3. Click **Search**. Review the name, birth date and masked identifier. **Edit** returns to the filled form. Search again and click **Confirm link and continue to SMART**.
+4. On the external SMART sandbox screen select **Approve**. The viewer checks the authorized patient and opens the record. The fictional link lasts only for this demonstration. **Sign out** and start over to repeat it.
+
+## Returning parent
+
+1. Select **Bret Abdul Hayes**, then **Simulate approval**. Choose **Ossie Rodriguez** or **Moises Rohan** from the two preconfigured fictional links.
+2. Review the masked details. **Edit** returns to the dashboard with the selection highlighted. Click a child again, then **Confirm and continue to SMART**.
+3. Click **Approve** in the sandbox. Check the returned name and birth date. Try an incorrect code, then type **0002** for Ossie or **0003** for Moises and select **View record**. The clinical lists stay closed until the local check succeeds.
+4. **Choose another child** clears the prior SMART session in the tab and resumes Bret's dashboard. Each child requires fresh authorization. **Sign out** clears the tab's session storage for the site. It does not revoke tokens or end an external login.
+
+## Denial and limitations
+
+- Try **Deny** instead of **Approve**. The sandbox may stop on its own HTTP 401 page. Reopen the app root to restart. If the sandbox redirects with an OAuth error, the viewer shows an error and no record.
+- The simulated sign-in, MFA, linking and identifier checks provide no security. No relationships are verified or saved to a database or FHIR server. The fictional sample values are public in the source. The app does not log, save or transmit entered identifiers. Edit keeps form fields in the current page until continuing.
+- The viewer uses tab session storage for the demo role, selected patient ID and switch navigation. The SMART client manages its own authorization state. The selected ID is only a consistency check on return. All clinical queries use the patient context from SMART.
+- **Optional sandbox testing** is separate from the parent scenarios. General login and the patient browser can include adults. Patients outside the three samples have no demo code.
 
 ## Read-only sandbox checks
 
@@ -24,6 +41,5 @@ All three had vaccine codes, dates and statuses, and allergy codes and clinical 
 
 ## How it works
 
-- The site root and plain `launch.html` open the child list at `launch/launch.html`. The list starts simulated patient authorization directly. The optional `launch.html?mode=general` starts sandbox patient login. Both flows use fhirclient 3.0.1, public client my_web_app, launch/patient, openid, fhirUser and patient read scopes for Patient, Immunization and AllergyIntolerance. Both return to root `index.html`.
+- The site root and plain `launch.html` open simulated parent sign-in at `launch/launch.html`. After confirmation, FHIR.oauth2.authorize() starts sandbox authorization. FHIR.oauth2.ready() completes the callback. The optional `launch.html?mode=general` starts sandbox patient login. Both flows use fhirclient 3.0.1, public client my_web_app, launch/patient, openid, fhirUser and patient read scopes for Patient, Immunization and AllergyIntolerance. Both return to root `index.html`.
 - The viewer reads the authorized Patient, then requests clinical records only after confirmation. It uses client.patient.id, checks the returned patient references and displays up to 100 entries per section with a warning if more exist. It expects relative Patient/id references as returned by this sandbox.
-- The public fictional codes simulate the last four SSN digits for education only. Never enter a real SSN or any part of one. The viewer compares the input locally against the authorized child's code and clears the field after each attempt. It does not log, save or send the entry. This is a display step, not authentication. Real proxy access requires verified guardianship and authorization by the record system for the selected child.

@@ -27,7 +27,7 @@
     <small>SMART on FHIR R4 · Fictional records</small>
     <h1>Pediatric Health Record Viewer</h1>
     <p>Family demonstration only. The sandbox simulates patient access and does not verify guardianship.</p>
-    <p id="status" role="status">Opening the child list…</p>
+    <p id="status" role="status">Opening the parent demo…</p>
     <a href="./" id="sign-out" hidden>Sign out</a>
     <section id="child" hidden>
       <h2>Confirm child identity</h2>
@@ -69,7 +69,9 @@
 
     byId("switch").onclick = byId("sign-out").onclick = function (event) {
       event.preventDefault();
+      const resume = this.id === "switch" && sessionStorage.getItem("viewer.parent") === "returning";
       sessionStorage.clear();
+      if (resume) sessionStorage.setItem("viewer.switch", "returning");
       location.replace(this.href);
     };
     window.addEventListener("pagehide", () => {
@@ -87,6 +89,11 @@
       }
       statusLine.textContent = "Checking SMART access…";
       byId("sign-out").hidden = false;
+      if (params.has("error")) {
+        statusLine.className = "error";
+        statusLine.textContent = "SMART authorization was denied or cancelled. No record was opened. Sign out to restart.";
+        return;
+      }
       try {
         const client = await FHIR.oauth2.ready();
         statusLine.textContent = "Loading child identification…";
@@ -100,13 +107,24 @@
 
     async function loadSummary(client) {
       const id = client.patient.id;
-      if (!id) throw Error("Missing patient context");
+      const expected = sessionStorage.getItem("viewer.expected");
+      const parent = sessionStorage.getItem("viewer.parent");
+      if (!id || (expected && id !== expected) || (parent && !expected)) {
+        throw Error("Missing or unexpected patient context");
+      }
       const patient = await client.patient.read();
       if (patient.resourceType !== "Patient" || patient.id !== id) throw Error("Patient mismatch");
       byId("name").textContent = formatName(patient);
       byId("dob").textContent = patient.birthDate || "Not recorded";
       statusLine.textContent = "";
       byId("child").hidden = false;
+      if (parent === "first" && demoCodes.get(id) === "0001") {
+        // The first-time demo already matched the full fictional identifier.
+        byId("switch").hidden = true;
+        statusLine.textContent = "Linked for this demonstration only. SMART access approved.";
+        openRecord();
+        return;
+      }
       byId("demo").hidden = !demoCodes.has(id);
       const digits = byId("digits");
       const feedback = byId("feedback");
@@ -126,13 +144,17 @@
           }
         }
         feedback.textContent = "";
+        openRecord();
+      };
+
+      function openRecord() {
         byId("child").querySelector("h2").textContent = "Child identification";
         byId("demo").hidden = true;
-        this.hidden = true;
+        byId("confirm").hidden = true;
         byId("record").hidden = false;
         search(client, "Immunization", id, "immunizations");
         search(client, "AllergyIntolerance", id, "allergies");
-      };
+      }
     }
 
     async function search(client, type, patientId, target) {

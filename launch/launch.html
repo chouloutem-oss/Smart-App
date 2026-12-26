@@ -3,38 +3,162 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Choose a child | Pediatric Health Record Viewer</title>
+  <title>Parent demo | Pediatric Health Record Viewer</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
     body { font-family: system-ui, sans-serif; background:#f2f7fa; color:#17344a; padding:1rem; margin: 1rem auto; max-width: 40rem; line-height: 1.4; }
     button { color:white; background:#006865; border:0; border-radius:8px; cursor:pointer; font: inherit; padding: 0.5rem 0.9rem; }
     summary, a { color:#006865; cursor:pointer }
-    button[data-id] { width:100%; text-align:left; padding:1rem }
+    section { background:white; border:1px solid #dae5eb; border-radius:16px; padding:1.2rem; margin:1rem 0 }
+    h1 { font-size:clamp(1.6rem,5vw,2.1rem); line-height:1.15 }
+    h2 { margin:0; font-size:1.25rem }
+    small, strong { color:#006865 }
+    button[data-role],button[data-child] { display:block; width:100%; text-align:left; padding:1rem; margin:.8rem 0 }
+    button[aria-pressed="true"] { outline:3px solid #17344a; outline-offset:2px }
+    label { display:block; margin:.8rem 0 }
+    input { display:block; box-sizing:border-box; width:100%; font:inherit; padding:.55rem; border:1px solid #758b9b; border-radius:6px }
+    #edit { float:right }
+    #logout { margin-top:1rem }
+    [hidden] { display:none }
     .error { color: #8a1f1f; }
   </style>
 </head>
 <body>
   <main>
     <h1>Pediatric Health Record Viewer</h1>
-    <h2>Choose a child</h2>
-    <p>Imagine you have already linked these children to your account. Choose a child and remember their fictional code for the next screen.</p>
-    <p>Demonstration only. SMART simulates patient authorization and does not verify guardianship. Never use real SSN digits.</p>
-    <p><button type="button" data-id="9184e31a-a2b3-4b8d-9032-d5377cabaa08">Sherron Kutch · 2011-03-01 · Demo 0001</button></p>
-    <p><button type="button" data-id="523ce6ff-60bd-4d69-a8b4-9770f0e8e9f7">Ossie Rodriguez · 2014-12-07 · Demo 0002</button></p>
-    <p><button type="button" data-id="7a1d7980-05d3-48ab-a3eb-48ac40a5db6d">Moises Rohan · 2019-03-16 · Demo 0003</button></p>
-    <details>
+    <small>Fictional family demo · SMART on FHIR R4</small>
+    <p>Sign-in and MFA are simulations. They do not verify guardianship or grant access to health records.</p>
+    <p id="persona"></p>
+    <section id="signin">
+      <h2>Simulated parent sign-in</h2>
+      <p>Choose a fictional parent. No credentials are needed.</p>
+      <button data-role="first">Aarav HTMA-Demo · First-time parent</button>
+      <button data-role="returning">Bret Abdul Hayes · Returning parent</button>
+    </section>
+    <section id="mfa" hidden>
+      <h2>Simulated multifactor authentication (MFA)</h2>
+      <p>Imagine approving a sign-in request on a second device. No notification or code is sent. This step provides no security.</p>
+      <button id="simulate">Simulate approval</button>
+    </section>
+    <section id="dashboard" hidden>
+      <h2>Parent dashboard</h2>
+      <div id="first" hidden>
+        <p>No children linked. Adding a child lasts only for this demonstration.</p>
+        <button id="add">Add a Child</button>
+      </div>
+      <div id="returning" hidden>
+        <p>Choose a previously linked fictional child. Remember the demo digits for the check after SMART approval.</p>
+        <button data-child="ossie">Ossie Rodriguez · 2014-12-07 · Demo 0002</button>
+        <button data-child="moises">Moises Rohan · 2019-03-16 · Demo 0003</button>
+      </div>
+    </section>
+    <section id="identify" hidden>
+      <h2>Add a Child</h2>
+      <p>Use only this fictional sample. Never enter real identifiers.</p>
+      <p>Sherron Kutch · 2011-03-01 · 000000001</p>
+      <form id="lookup" autocomplete="off">
+        <label>Full name<input id="full" required></label>
+        <label>Date of birth<input id="birth" type="date" required></label>
+        <label>Fictional nine-digit identifier<input id="number" type="text" inputmode="numeric" pattern="[0-9]{9}" required></label>
+        <p id="mismatch" class="error" role="alert"></p>
+        <button>Search</button>
+      </form>
+    </section>
+    <section id="review" hidden>
+      <button id="edit">Edit</button>
+      <h2>Confirm child identity</h2>
+      <p><strong id="review-name"></strong></p>
+      <p>Date of birth · <span id="review-date"></span></p>
+      <p>Fictional identifier · <span id="masked"></span></p>
+      <p>Next, the SMART sandbox will ask you to approve or deny access to this child's record. Only approval allows the viewer to retrieve FHIR data.</p>
+      <button id="proceed"></button>
+    </section>
+    <details id="testing" hidden>
       <summary>Optional sandbox testing</summary>
       <p>These tools can include adults. Patients outside the three samples have no demo code.</p>
       <button id="browse" type="button">Browse patients</button>
       <a href="../launch.html?mode=general">General patient login</a>
     </details>
-    <p id="status"></p>
+    <p id="status" role="status"></p>
+    <a id="logout" href="../" hidden>Sign out</a>
     <p id="error" class="error"></p>
 
   </main>
   <script>
-    document.querySelectorAll("[data-id]").forEach(button => {
-      button.onclick = () => authorize(button.dataset.id);
+    const el = id => document.getElementById(id);
+    const children = {
+      sherron: { name:"Sherron Kutch", dob:"2011-03-01", digits:"0001", id:"9184e31a-a2b3-4b8d-9032-d5377cabaa08" },
+      ossie: { name:"Ossie Rodriguez", dob:"2014-12-07", digits:"0002", id:"523ce6ff-60bd-4d69-a8b4-9770f0e8e9f7" },
+      moises: { name:"Moises Rohan", dob:"2019-03-16", digits:"0003", id:"7a1d7980-05d3-48ab-a3eb-48ac40a5db6d" }
+    };
+    let role, selected;
+    function show(step) {
+      document.querySelectorAll("section").forEach(panel => panel.hidden = panel.id !== step);
+      el("testing").hidden = step !== "dashboard";
+      el("logout").hidden = step === "signin";
+      el("persona").textContent = role === "first" ? "Aarav HTMA-Demo" : role === "returning" ? "Bret Abdul Hayes" : "";
+      el("status").textContent = "";
+      showError("");
+    }
+    function dashboard() {
+      el("first").hidden = role !== "first";
+      el("returning").hidden = role !== "returning";
+      show("dashboard");
+    }
+    document.querySelectorAll("[data-role]").forEach(button => {
+      button.onclick = () => {
+        role = button.dataset.role;
+        show("mfa");
+      };
+    });
+    el("simulate").onclick = dashboard;
+    el("add").onclick = () => show("identify");
+    el("lookup").onsubmit = event => {
+      event.preventDefault();
+      const child = children.sherron;
+      if (el("full").value.trim().toLowerCase() !== child.name.toLowerCase() ||
+          el("birth").value !== child.dob || el("number").value !== "00000" + child.digits) {
+        el("mismatch").textContent = "No match. Check all three fictional details and try again.";
+        return;
+      }
+      el("mismatch").textContent = "";
+      review(child);
+    };
+    const choices = document.querySelectorAll("[data-child]");
+    choices.forEach(button => {
+      button.onclick = () => {
+        choices.forEach(other => other.setAttribute("aria-pressed", String(button === other)));
+        review(children[button.dataset.child]);
+      };
+    });
+    function review(child) {
+      selected = child;
+      el("review-name").textContent = child.name;
+      el("review-date").textContent = child.dob;
+      el("masked").textContent = "•••-••-" + child.digits;
+      el("proceed").textContent = role === "first" ? "Confirm link and continue to SMART" : "Confirm and continue to SMART";
+      show("review");
+    }
+    el("edit").onclick = () => role === "first" ? show("identify") : dashboard();
+    el("proceed").onclick = () => {
+      el("lookup").reset();
+      sessionStorage.setItem("viewer.parent", role);
+      authorize(selected.id);
+    };
+    el("testing").querySelector("a").onclick = () => {
+      sessionStorage.removeItem("viewer.expected");
+      sessionStorage.removeItem("viewer.parent");
+    };
+    el("logout").onclick = () => sessionStorage.clear();
+    // Only an explicit switch resumes the fictional returning dashboard.
+    if (sessionStorage.getItem("viewer.switch") === "returning") {
+      sessionStorage.removeItem("viewer.switch");
+      role = "returning";
+      dashboard();
+    }
+    window.addEventListener("pagehide", () => el("lookup").reset());
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) location.reload();
     });
 
     var pickerOrigin = "https://patient-browser.smarthealthit.org";
@@ -82,6 +206,7 @@
           document.getElementById("status").textContent = "No patient selected.";
           return;
         }
+        sessionStorage.removeItem("viewer.parent");
         signInAs(patientId);
       }
 
@@ -104,6 +229,8 @@
     }
 
     function authorize(patientId) {
+      sessionStorage.setItem("viewer.expected", patientId);
+      el("proceed").disabled = true;
       document.getElementById("status").textContent = "Starting SMART authorization…";
       // Slot 2 is the patient id. Slot 5 (the 1) is skip_login, so the sandbox
       // does not show its 10-person dropdown.
@@ -123,7 +250,9 @@
         redirectUri: "../index.html",
         iss: sandboxIss
       }).catch(function (error) {
-        showError(error.message || String(error));
+        el("proceed").disabled = false;
+        el("status").textContent = "";
+        showError("Could not start SMART authorization. Please try again.");
       });
     }
 
