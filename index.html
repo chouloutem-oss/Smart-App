@@ -6,35 +6,36 @@
   <title>Pediatric Health Passport</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
-    body { margin:0; background:#f2f7fa; color:#17344a; font:1rem/1.55 system-ui,sans-serif }
+    body { margin:0; background:#FFF8F0; color:#344B68; font:1rem/1.55 system-ui,sans-serif }
     main { max-width:52rem; margin:auto; padding:clamp(1rem,4vw,3rem); overflow-wrap:anywhere }
     h1 { font-size:clamp(1.75rem,5vw,2.5rem); line-height:1.15; margin:.5rem 0 }
     h2 { font-size:1.25rem; margin:0 }
-    section { background:white; padding:clamp(1rem,3vw,2rem); border:1px solid #dae5eb; border-radius:16px; margin-top:1.3rem }
-    #child { border-top:5px solid #08716c }
-    a,small { color:#006865; font-weight:650 }
-    button { background:#006865; color:white; padding:.7rem 1rem; font:inherit; font-weight:600; border:0; border-radius:8px; display:inline-block; text-decoration:none; cursor:pointer }
+    section { background:#FFFFFF; padding:clamp(1rem,3vw,2rem); border:1px solid #A8C5E5; border-radius:16px; margin-top:1.3rem }
+    #child { border-top:5px solid #A8C5E5 }
+    a { color:#344B68; font-weight:650 }
+    button { background:#344B68; color:#FFFFFF; padding:.7rem 1rem; font:inherit; font-weight:600; border:1px solid #344B68; border-radius:8px; display:inline-block; text-decoration:none; cursor:pointer }
+    button:hover { background:#A8C5E5; color:#344B68 }
+    :is(button, input, a):focus-visible { outline:2px solid #344B68; outline-offset:3px }
     [hidden] { display:none }
-    input { display:block; width:7rem; font:inherit; letter-spacing:.3em; padding:.5rem; margin-top:.5rem }
+    .notice { font-size:.875rem; background:#FCE4D6; padding:.65rem .85rem; border-radius:8px }
+    input { display:block; width:7rem; font:inherit; letter-spacing:.3em; padding:.5rem; margin-top:.5rem; background:#FFFFFF; color:inherit; border:1px solid #344B68; border-radius:6px }
     ul { padding:0; margin:0; list-style:none }
-    li { padding:.85rem 0; border-top:1px solid #dae5eb }
-    li span { display:block; color:#445e70 }
-    .error { color:#982c25 }
+    li { padding:.85rem 0; border-top:1px solid #A8C5E5 }
+    li span { display:block }
+    .error:not(:empty) { background:#FCE4D6; border-left:3px solid #344B68; padding:.5rem .75rem }
   </style>
 </head>
 <body>
   <main>
-    <small>SMART on FHIR R4 · Fictional records</small>
     <h1>Pediatric Health Passport</h1>
-    <p>Family demonstration only. The sandbox simulates patient access and does not verify guardianship.</p>
+    <p class="notice">Demonstration only. Use fictional data. Do not enter real credentials or identifiers.</p>
     <p id="status" role="status">Opening the parent demo…</p>
     <a href="./" id="sign-out" hidden>Sign out</a>
     <section id="child" hidden>
       <h2>Confirm child identity</h2>
       <p><strong id="name"></strong><br>Birth date · <span id="dob"></span></p>
       <div id="demo" hidden>
-        <p>Use only the fictional digits listed in the README. Never enter real SSN digits. This educational check does not verify identity or grant access.</p>
-        <label for="digits">Last four SSN digits (fictional demonstration).</label>
+        <label for="digits">Last four digits of SSN</label>
         <input id="digits" type="text" inputmode="numeric" pattern="[0-9]{4}" required
                autocomplete="off" spellcheck="false" aria-describedby="feedback">
       </div>
@@ -132,7 +133,6 @@
       if (parent === "first" && demoCodes.get(id) === "0001") {
         // The first-time demo already matched the full fictional identifier.
         byId("switch").hidden = true;
-        statusLine.textContent = "Linked for this demonstration only. SMART access approved.";
         openRecord();
         return;
       }

@@ -20,8 +20,8 @@ Select a fictional parent from **Please Select**. The editable password field fi
 ## Returning parent
 
 1. Select **Bret Abdul Hayes** and complete the simulated login and MFA above. Choose **Ossie Rodriguez** or **Moises Rohan** from the two preconfigured fictional links.
-2. Review the masked details. **Edit** returns to the dashboard with the selection highlighted. Click a child again, then **Confirm and continue to SMART**.
-3. Click **Approve** in the sandbox. Check the returned name and birth date. Try an incorrect code, then type **0002** for Ossie or **0003** for Moises and select **View record**. The clinical lists stay closed until the local check succeeds.
+2. Review the child's name and birth date. **Edit** returns to the dashboard with the selection highlighted. Click a child again, then **Confirm and continue to SMART**.
+3. Click **Approve** in the sandbox. Check the returned name and birth date. In **Last four digits of SSN**, try an incorrect code, then type **0002** for Ossie or **0003** for Moises and select **View record**. The clinical lists stay closed until the local check succeeds.
 4. **Choose another child** clears the prior SMART session in the tab and resumes Bret's dashboard. Each child requires fresh authorization. **Sign out** clears the tab's session storage for the site. It does not revoke tokens or end an external login.
 
 ## Denial and limitations
