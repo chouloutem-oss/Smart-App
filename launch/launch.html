@@ -3,26 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Choose a patient | Pediatric Health Record Viewer</title>
+  <title>Choose a child | Pediatric Health Record Viewer</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; line-height: 1.4; }
+    body { font-family: system-ui, sans-serif; background:#f2f7fa; color:#17344a; padding:1rem; margin: 1rem auto; max-width: 40rem; line-height: 1.4; }
     button { color:white; background:#006865; border:0; border-radius:8px; cursor:pointer; font: inherit; padding: 0.5rem 0.9rem; }
+    summary, a { color:#006865; cursor:pointer }
+    button[data-id] { width:100%; text-align:left; padding:1rem }
     .error { color: #8a1f1f; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Choose a patient</h1>
-    <p>Search the SMART sandbox and pick one sample patient. This app then signs in as that person.</p>
-    <p>Demonstration only. These fictional patients use simulated sign-in. No guardian is verified.</p>
+    <h1>Pediatric Health Record Viewer</h1>
+    <h2>Choose a child</h2>
+    <p>Imagine you have already linked these children to your account. Choose a child and remember their fictional code for the next screen.</p>
+    <p>Demonstration only. SMART simulates patient authorization and does not verify guardianship. Never use real SSN digits.</p>
     <p><button type="button" data-id="9184e31a-a2b3-4b8d-9032-d5377cabaa08">Sherron Kutch · 2011-03-01 · Demo 0001</button></p>
     <p><button type="button" data-id="523ce6ff-60bd-4d69-a8b4-9770f0e8e9f7">Ossie Rodriguez · 2014-12-07 · Demo 0002</button></p>
     <p><button type="button" data-id="7a1d7980-05d3-48ab-a3eb-48ac40a5db6d">Moises Rohan · 2019-03-16 · Demo 0003</button></p>
-    <p><button id="browse" type="button">Browse patients</button></p>
+    <details>
+      <summary>Optional sandbox testing</summary>
+      <p>These tools can include adults. Patients outside the three samples have no demo code.</p>
+      <button id="browse" type="button">Browse patients</button>
+      <a href="../launch.html?mode=general">General patient login</a>
+    </details>
     <p id="status"></p>
     <p id="error" class="error"></p>
-    <p><a href="../">Back to the app</a></p>
+
   </main>
   <script>
     document.querySelectorAll("[data-id]").forEach(button => {
@@ -96,6 +104,7 @@
     }
 
     function authorize(patientId) {
+      document.getElementById("status").textContent = "Starting SMART authorization…";
       // Slot 2 is the patient id. Slot 5 (the 1) is skip_login, so the sandbox
       // does not show its 10-person dropdown.
       var launchOptions = [

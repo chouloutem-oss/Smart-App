@@ -13,9 +13,9 @@
     section { background:white; padding:clamp(1rem,3vw,2rem); border:1px solid #dae5eb; border-radius:16px; margin-top:1.3rem }
     #child { border-top:5px solid #08716c }
     a,small { color:#006865; font-weight:650 }
-    button,.primary { background:#006865; color:white; padding:.7rem 1rem; font:inherit; font-weight:600; border:0; border-radius:8px; display:inline-block; text-decoration:none; cursor:pointer }
+    button { background:#006865; color:white; padding:.7rem 1rem; font:inherit; font-weight:600; border:0; border-radius:8px; display:inline-block; text-decoration:none; cursor:pointer }
     [hidden] { display:none }
-    #sign-out { float:right }
+    input { display:block; width:7rem; font:inherit; letter-spacing:.3em; padding:.5rem; margin-top:.5rem }
     ul { padding:0; margin:0; list-style:none }
     li { padding:.85rem 0; border-top:1px solid #dae5eb }
     li span { display:block; color:#445e70 }
@@ -27,23 +27,20 @@
     <small>SMART on FHIR R4 · Fictional records</small>
     <h1>Pediatric Health Record Viewer</h1>
     <p>Family demonstration only. The sandbox simulates patient access and does not verify guardianship.</p>
-    <section id="signed-out">
-      <h2>Choose a child</h2>
-      <p>Pick a sample child or sign in as a sandbox patient. Review the name and birth date before opening the record.</p>
-      <a class="primary" href="./launch/launch.html">Choose a sample child</a>
-      <p><a href="./launch.html">Sign in through SMART</a></p>
-    </section>
-    <p id="status" role="status"></p>
+    <p id="status" role="status">Opening the child list…</p>
     <a href="./" id="sign-out" hidden>Sign out</a>
     <section id="child" hidden>
-      <h2>Child identification</h2>
+      <h2>Confirm child identity</h2>
       <p><strong id="name"></strong><br>Birth date · <span id="dob"></span></p>
-      <p id="demo" hidden>Demo only · Choose the fictional four digits shown on the sample button. This does not grant access.
-        <select aria-label="Fictional demo digits" id="digits">
-          <option value="">Choose digits</option><option>0001</option><option>0002</option><option>0003</option>
-        </select>
-      </p>
-      <button id="confirm" type="button">Confirm child and view record</button>
+      <div id="demo" hidden>
+        <p>Use only the fictional code from the child list. Never enter real SSN digits. This educational check does not verify identity or grant access.</p>
+        <label for="digits">Last four SSN digits (fictional demonstration).</label>
+        <input id="digits" type="text" inputmode="numeric" pattern="[0-9]{4}" required
+               autocomplete="off" spellcheck="false" aria-describedby="feedback">
+      </div>
+      <p id="feedback" class="error" role="alert"></p>
+      <button id="confirm" type="button">View record</button>
+      <p><a id="switch" href="./launch/launch.html">Choose another child</a></p>
     </section>
     <div id="record" hidden>
       <section>
@@ -62,7 +59,7 @@
     const byId = id => document.getElementById(id);
     const statusLine = byId("status");
     const params = new URLSearchParams(location.search);
-    // Fictional stand-ins only. No SSN entry or identifier lookup.
+    // Fictional stand-ins only. Never read patient identifiers for this simulation.
     const demoCodes = new Map([
       ["9184e31a-a2b3-4b8d-9032-d5377cabaa08", "0001"],
       ["523ce6ff-60bd-4d69-a8b4-9770f0e8e9f7", "0002"],
@@ -70,28 +67,31 @@
     ]);
     const callback = ["code","state","error"].some(key => params.has(key));
 
-    byId("sign-out").onclick = function (event) {
+    byId("switch").onclick = byId("sign-out").onclick = function (event) {
       event.preventDefault();
       sessionStorage.clear();
-      location.replace("./");
+      location.replace(this.href);
     };
+    window.addEventListener("pagehide", () => {
+      byId("digits").value = "";
+      byId("record").hidden = true;
+    });
     window.addEventListener("pageshow", event => {
       if (event.persisted) location.reload();
     });
 
     async function start() {
-      if (callback) {
-        byId("signed-out").hidden = true;
-        statusLine.textContent = "Checking SMART access…";
+      if (!callback) {
+        location.replace("./launch/launch.html");
+        return;
       }
+      statusLine.textContent = "Checking SMART access…";
+      byId("sign-out").hidden = false;
       try {
         const client = await FHIR.oauth2.ready();
-        byId("signed-out").hidden = true;
-        byId("sign-out").hidden = false;
         statusLine.textContent = "Loading child identification…";
         await loadSummary(client);
       } catch (error) {
-        if (!callback && !byId("signed-out").hidden && window.FHIR) return;
         statusLine.className = "error";
         statusLine.textContent = "Could not open the SMART record. Sign out and try again.";
         byId("sign-out").hidden = false;
@@ -108,12 +108,25 @@
       statusLine.textContent = "";
       byId("child").hidden = false;
       byId("demo").hidden = !demoCodes.has(id);
+      const digits = byId("digits");
+      const feedback = byId("feedback");
+      digits.onkeydown = event => {
+        if (event.key === "Enter") byId("confirm").click();
+      };
       byId("confirm").onclick = function () {
-        if (demoCodes.has(id) && byId("digits").value !== demoCodes.get(id)) {
-          statusLine.textContent = "Demo digits do not match. Check the sample or sign out to choose again.";
-          return;
+        if (demoCodes.has(id)) {
+          const valid = digits.checkValidity();
+          const matches = digits.value === demoCodes.get(id);
+          digits.value = "";
+          if (!valid || !matches) {
+            feedback.textContent = valid ? "Incorrect fictional code. Try again or choose another child."
+              : "Enter exactly four digits from the child list.";
+            digits.focus();
+            return;
+          }
         }
-        statusLine.textContent = "";
+        feedback.textContent = "";
+        byId("child").querySelector("h2").textContent = "Child identification";
         byId("demo").hidden = true;
         this.hidden = true;
         byId("record").hidden = false;

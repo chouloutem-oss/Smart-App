@@ -5,10 +5,10 @@ A parent-facing demonstration using fictional SMART Health IT R4 records. This i
 ## Run the demonstration
 
 1. From the repository root, run `python -m http.server 8000 --bind 127.0.0.1` with Python 3. Open http://127.0.0.1:8000/ in a fresh tab. After deployment from the existing Pages source, use https://chouloutem-oss.github.io/Smart-App/ instead.
-2. Click **Choose a sample child**, select a named button and note its fictional demo digits. Click **Approve** on the SMART authorization screen.
-3. Check the name and birth date returned by SMART. Try a different code first. The record should stay closed. Choose the matching digits and click **Confirm child and view record**.
-4. Compare the two lists with the counts below. Click **Sign out** before choosing another patient. This clears this tab's session storage for the site. It does not revoke tokens or end an external identity provider session.
-5. For the original standalone workflow, choose **Sign in through SMART** and use the sandbox patient login. **Browse patients** in the sample picker also supports other sandbox patients. The sandbox can include adults. Only the three shortcuts below have demo codes.
+2. On **Choose a child**, imagine that registration and linking have already happened. Neither is implemented. Select a fictional child and remember the code on the button. Click **Approve** on the SMART sandbox screen.
+3. On **Confirm child identity**, check the name and birth date. Use only fictional digits. Try a wrong code first. The lists should stay hidden. Type the four digits from the child list, including leading zeros, and select **View record**.
+4. Compare the lists with the table below. **Choose another child** clears the tab's session storage for this site and returns to selection. Selecting a child starts fresh SMART authorization. **Sign out** also clears the local session. Neither action revokes a token or ends an external login.
+5. For testing only, expand **Optional sandbox testing** for **Browse patients** or **General patient login**. The external Patient Login list can include adults and is controlled by SMART. Other patients have no fictional code and use visual confirmation only.
 
 ## Read-only sandbox checks
 
@@ -24,6 +24,6 @@ All three had vaccine codes, dates and statuses, and allergy codes and clinical 
 
 ## How it works
 
-- Root `launch.html` starts patient sign-in. `launch/launch.html` uses the sandbox's simulated patient selection and skips the patient login screen. Both use fhirclient 3.0.1, public client my_web_app, launch/patient, openid, fhirUser and patient read scopes for Patient, Immunization and AllergyIntolerance. Both return to root `index.html`.
+- The site root and plain `launch.html` open the child list at `launch/launch.html`. The list starts simulated patient authorization directly. The optional `launch.html?mode=general` starts sandbox patient login. Both flows use fhirclient 3.0.1, public client my_web_app, launch/patient, openid, fhirUser and patient read scopes for Patient, Immunization and AllergyIntolerance. Both return to root `index.html`.
 - The viewer reads the authorized Patient, then requests clinical records only after confirmation. It uses client.patient.id, checks the returned patient references and displays up to 100 entries per section with a warning if more exist. It expects relative Patient/id references as returned by this sandbox.
-- The digits are public fictional stand-ins for a future last-four demonstration. No SSN input, matching or storage is implemented. Name and date of birth are reviewed visually. None of these checks grants access. Real proxy access would require a verified guardian relationship and authorization by the record system for the selected child.
+- The public fictional codes simulate the last four SSN digits for education only. Never enter a real SSN or any part of one. The viewer compares the input locally against the authorized child's code and clears the field after each attempt. It does not log, save or send the entry. This is a display step, not authentication. Real proxy access requires verified guardianship and authorization by the record system for the selected child.
