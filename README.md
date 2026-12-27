@@ -2,6 +2,8 @@
 
 Pediatric Health Passport is a read-only SMART on FHIR R4 demonstration for viewing a child's immunizations and allergies. It uses synthetic records from the SMART Health IT sandbox.
 
+[Launch Pediatric Health Passport](https://chouloutem-oss.github.io/Smart-App/) · [View the source on `pediatric-viewer`](https://github.com/chouloutem-oss/Smart-App/tree/pediatric-viewer)
+
 ## Launch instructions
 
 **Public application start URL** — [https://chouloutem-oss.github.io/Smart-App/](https://chouloutem-oss.github.io/Smart-App/). Start here for both parent workflows. The app opens Parent Login. The callback at `index.html` receives the SMART response after authorization.
@@ -41,9 +43,81 @@ To test denial, click **Deny** on the sandbox consent screen. The sandbox can st
 
 To run the branch locally, check out `pediatric-viewer`, run `python -m http.server 8000 --bind 127.0.0.1` from the repository root, and open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). The callback resolves to `http://127.0.0.1:8000/index.html`.
 
+## Application Workflow — Sequence Diagram
+
+Peach marks the simulated parent steps, blue marks SMART authorization, and ivory marks FHIR R4 retrieval and display.
+
+```mermaid
+sequenceDiagram
+    actor Parent
+    participant Launch as launch/launch.html
+    participant Auth as SMART Authorization Server
+    participant App as index.html
+    participant FHIR as FHIR R4 Sandbox
+
+    rect rgb(252, 228, 214)
+        Parent->>Launch: Select demo parent and log in with fictional credentials
+        Parent->>Launch: Complete simulated MFA
+        alt First-time parent
+            Parent->>Launch: Enter fictional name, birth date, and nine-digit identifier
+            Launch->>Launch: Match local demo values associated with a FHIR patient ID
+        else Returning parent
+            Parent->>Launch: Select a child from the simulated linked-child dashboard
+        end
+        Launch-->>Parent: Show the selected child for review
+        Parent->>Launch: Confirm selected child's identity for the demo
+    end
+
+    rect rgb(168, 197, 229)
+        Launch->>FHIR: Discover SMART settings at issuer's well-known endpoint
+        FHIR-->>Launch: Return authorization and token endpoints
+        Launch->>Auth: Authorize with client ID, scopes, redirect URI, state, and S256 challenge
+        Auth-->>Parent: Present Approve or Deny screen
+        Parent->>Auth: Approve or deny sandbox access
+    end
+
+    alt Authorization approved
+        rect rgb(168, 197, 229)
+            Auth-->>App: Redirect browser to index.html with code and state
+            App->>Auth: SMART client exchanges code and PKCE verifier
+            Auth-->>App: Return Bearer access token and patient context
+        end
+        rect rgb(255, 248, 240)
+            App->>FHIR: Authorized GET Patient by patient ID
+            FHIR-->>App: Return Patient resource
+            App->>App: Validate patient ID and display demographics
+        end
+        opt Returning parent only
+            rect rgb(252, 228, 214)
+                App-->>Parent: Request fictional last four SSN digits
+                Parent->>App: Enter and submit the fictional digits
+                App->>App: Validate against demo value for authorized child
+                Note over Parent,App: Clinical retrieval waits until the demo value matches
+            end
+        end
+        rect rgb(255, 248, 240)
+            App->>FHIR: Authorized GET Immunization by patient ID
+            App->>FHIR: Authorized GET AllergyIntolerance by patient ID
+            FHIR-->>App: Return searchset Bundles
+            App->>App: Validate resource types and patient references, then organize results
+            App-->>Parent: Display Immunization History and Allergies
+        end
+    else Authorization denied
+        Note over Auth,App: Sandbox may show HTTP 401 or redirect with an error. No record opens.
+    end
+```
+
 ## Requirement 1: Working app and clear purpose
 
-The app gives a caregiver a single view of the selected child's documented vaccines and allergies. First-time and returning-parent scenarios demonstrate how the same patient-scoped authorization flow supports both journeys. The steps and expected results above make the demo reproducible from its public starting URL.
+Pediatric Health Passport is designed for parents and caregivers who need convenient access to their children's immunization and allergy records. A single view of documented vaccines and allergies can help a caregiver prepare for a visit outside the child's primary healthcare organization and rely less on memory.
+
+Changes to the original SMART application include:
+
+- Limited clinical retrieval to `Immunization` and `AllergyIntolerance`, with `Patient` demographics retained to identify the selected child.
+- Removed SMART Health Links to simplify the current prototype.
+- Created separate first-time and returning-parent workflows and added simulated MFA.
+- Added fictional child identification and a review step before SMART authorization. The returning-parent flow also checks fictional last-four digits after authorization.
+- Redesigned the interface with a warmer, softer palette and clearer steps for ease of use.
 
 ## Requirement 2: FHIR data retrieval and use
 
@@ -89,23 +163,23 @@ See the [HL7 SMART App Launch specification](https://hl7.org/fhir/smart-app-laun
 
 ## Requirement 4: Accurate and understandable information
 
-The app identifies the selected child and displays the sandbox's documented values. It renders dates in words using the recorded calendar components and does not apply a timezone conversion. Missing fields are shown as **Not recorded** where applicable. A failed search is shown as an error. An empty allergy search means no documentation was returned. It does not establish that the child has no known allergies. An explicitly documented no-known-allergies entry is displayed as returned. The immunization list is a record history and does not determine vaccination coverage or recommendations.
+The app identifies the selected child and displays the sandbox's documented values. It renders dates in words using the recorded calendar components and does not apply a timezone conversion. Missing fields are shown as **Not recorded** where applicable. A failed search is shown as an error. An empty allergy search means no documentation was returned. It does not establish that the child has no known allergies. An explicitly documented no-known-allergies entry is displayed as returned. The immunization list is a record history and does not determine vaccination coverage or recommendations. The app displays the first page of results and warns when the response indicates more records. Patient and resource-reference checks from Requirement 2 protect against displaying records for a different child.
 
 In the December 26 sandbox check, all three sample patients returned immunization codes, dates, and statuses, plus allergy codes and clinical statuses. None of the 18 returned allergy resources in the sample contained reaction details.
 
 ## Requirement 5: Responsible development
 
 - **Synthetic data only.** The sandbox patients are synthetic. The parent personas, password, MFA action, child links, and identifier values are fictional demo inputs. The app performs local demo checks without sending entered identifiers or the demo password to the sandbox. These checks do not verify identity or guardianship. There is no persistent child linkage or production proxy-access workflow.
-- **Public configuration and real tokens.** The client ID, issuer pattern, scopes, and callback are public. The static app has no client secret or genuine password to distribute. The SMART library handles the actual code and token exchange over HTTPS with the sandbox, manages the token in browser `sessionStorage`, and uses it for authorized FHIR requests. The application does not print or publish token values. Browser scripts on the same origin can access session storage, so this is not a secure vault or a production token architecture. Sign-out clears the app's browser session state. It does not revoke a token at the sandbox or end a server session.
+- **Public configuration and real tokens.** The client ID, issuer pattern, scopes, and callback are public. The demo password and identifiers are public fictional examples. Keep genuine passwords, client secrets, and live access tokens out of GitHub and the recorded demonstration. The static app has no client secret or genuine password to distribute. The SMART library handles the actual code and token exchange over HTTPS with the sandbox, manages the token in browser `sessionStorage`, and uses it for authorized FHIR requests. The application does not print or publish token values. Browser scripts on the same origin can access session storage, so this is not a secure vault or a production token architecture. Sign-out clears the app's browser session state. It does not revoke a token at the sandbox or end a server session.
 - **Scope and limitations.** The application reads patient-scoped records and validates patient context before displaying them. It does not issue clinical advice or write records. Availability and content depend on the sandbox. The optional general patient login and patient browser are separate sandbox tools and may include adults.
 - **Development assistance.** Codex assisted with implementation, documentation, and browser testing. The running app makes no AI inference calls and does not send clinical data to an AI model.
 
-## Requirement 6: Not applicable
+## Requirement 6: Kill the Clipboard — Optional
 
-Marked not applicable for this submission outline. The official wording and applicability of Requirement 6 could not be independently verified.
+Secure health information sharing is outside the current prototype. A future version could retrieve records from multiple healthcare organizations and immunization registries such as Florida SHOTS and give parents a way to securely share their children's clinical information with treating providers.
 
-## Credential verification and open items
+That work would require interoperable data exchange with participating systems, security controls for retrieval and sharing, verified parent or guardian access, and authorization for each child's records and each disclosure.
 
-- The official [HL7 Break the Code program page](https://info.hl7.org/break-the-code) links to the [Fall 2026 Credential Requirements](https://confluence.hl7.org/spaces/HBC2C/pages/513541787/Week+12-13+Fall+2026+Credential+Requirements). The rubric page returned a human-verification screen during this review. The six headings above follow the supplied submission outline. Full rubric compliance and any additional submission artifacts or conditions remain unverified.
+## Verification
+
 - On December 26, 2026, the live GitHub Pages start page and nested launch page matched the reviewed `pediatric-viewer` files. Chrome tests at the public URL completed both parent flows and confirmed all three patient IDs, the grants in Requirement 3, and the record counts above. The checks also covered invalid fictional identifiers, masked entry, Edit, SMART approval, SMART denial, child switching, and sign-out. Denial stayed on the sandbox's HTTP 401 page in the public test.
-- Before submission, confirm the full rubric and Requirement 6 applicability from the official page. Report the exact public start URL above so reviewers can start at Parent Login.
