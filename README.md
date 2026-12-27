@@ -27,17 +27,45 @@ The counts are a sandbox snapshot from December 26, 2026. Leading zeroes are sig
 
 ### First-time parent
 
-1. Open the public start URL. Select **Aarav HTMA-Demo**, leave the prefilled demo password, and click **Log In**. Click **Simulate approval** at the simulated MFA step.
-2. Click **Add a Child**. Enter **Sherron Kutch**, **03/01/2011**, and **000000001**. The field masks the first five digits. To test a failed match, try **000000002** before entering the correct value.
-3. Click **Search**. Confirm the name, birth date, and masked identifier ending in `0001`. **Edit** returns to the form with the masked entry intact. Click **Confirm link and continue to SMART** to proceed.
-4. On the SMART sandbox consent screen, click **Approve**. The app returns to its callback, checks the authorized patient, and displays Sherron's name and birth date plus the **Immunization History** and **Allergies** sections. The earlier nine-digit match means there is no second code prompt in this path. Click **Sign out** to reset the demo.
+1. Open the public application link. Under **Parent Login**, locate the **Parent** dropdown labeled **Please Select** and select **Aarav HTMA-Demo — First-time parent**. Leave the automatically populated demonstration password and click **Log In**.
+2. The **Simulated multifactor authentication (MFA)** screen will appear. Click **Simulate approval** to complete this step and access the parent dashboard.
+3. Click **Add a Child** and enter the following fictional identifiers:
+   - **Full name:** Sherron Kutch
+   - **Date of Birth (MM/DD/YYYY):** 03/01/2011
+   - **Social Security Number (Fictional Demo Only):** 000000001
+
+   The application masks the first five digits of the fictional SSN.
+4. Click **Search**. The **Confirm child identity** page will display the child's full name, date of birth, and masked fictional SSN. Review this information to ensure the correct child has been identified. If any information needs to be corrected, click **Edit** in the upper-right corner. Otherwise, click **Confirm link and continue to SMART**.
+5. When the SMART sandbox authorization screen appears, click **Approve**. The application will retrieve and display the child's identification information, immunization history, and allergies. No additional SSN confirmation is required for the first-time parent because the full fictional identifier was entered earlier.
+6. Review the displayed information for Sherron Kutch. The sandbox verification returned 35 immunization records and 5 allergy records.
+7. Scroll to the top of the page and click **Sign out**, located above the child's identification section. This clears the application's local session and returns you to Parent Login, resetting the demonstration for the next workflow.
 
 ### Returning parent
 
-1. Open the public start URL in a signed-out session. Select **Bret Abdul Hayes**, leave the prefilled demo password, and click **Log In**. Click **Simulate approval**.
-2. Choose **Ossie Rodriguez** or **Moises Rohan**. The confirmation shows the child's name and birth date. **Edit** returns to the dashboard. Click **Confirm and continue to SMART**.
-3. Click **Approve** at the SMART sandbox. Back in the app, enter **0002** for Ossie or **0003** for Moises in **Last four digits of SSN**, then click **View record**. An incorrect value such as `0001` keeps the immunization and allergy lists closed. The demographics may already be visible because the Patient read has completed.
-4. Verify the child and lists against the table above. Click **Choose another child** to return to Bret's dashboard and start a fresh SMART authorization for the other child. Click **Sign out** when done.
+1. From the **Parent Login** screen, locate the **Parent** dropdown labeled **Please Select** and select **Bret Abdul Hayes — Returning parent**. Leave the automatically populated demonstration password and click **Log In**.
+2. The **Simulated multifactor authentication (MFA)** screen will appear. Click **Simulate approval** to complete this step and access the parent dashboard.
+3. The returning parent's dashboard contains two previously linked fictional children:
+   - **Ossie Rodriguez** — December 7, 2014
+   - **Moises Rohan** — March 16, 2019
+
+   Select either child to continue.
+4. The **Confirm child identity** page will display the selected child's full name and date of birth. Review these details to ensure you selected the intended child. If you selected the wrong child, click **Edit** in the upper-right corner to return to the dashboard and make another selection. Otherwise, click **Confirm and continue to SMART**.
+5. When the SMART sandbox authorization screen appears, click **Approve**.
+6. After authorization, the application will display the child's identification information and request additional confirmation. In the **Last four digits of SSN** field, enter the corresponding fictional identifier:
+   - **Ossie Rodriguez:** 0002
+   - **Moises Rohan:** 0003
+
+   Click **View record**.
+7. Review the selected child's immunization history and allergies. The following record counts were verified in the sandbox on December 26, 2026:
+   - **Ossie Rodriguez:** 33 immunization records and 8 allergy records.
+   - **Moises Rohan:** 24 immunization records and 5 allergy records.
+8. To demonstrate access to another previously linked child, click **Choose another child**, located below the child's identification information. This returns you to Bret's dashboard. Select the other child and repeat the confirmation, SMART authorization, and four-digit confirmation steps. This step is optional if you only wish to review one child.
+9. When finished, scroll to the top of the page and click **Sign out**, located above the child's identification section. This clears the application's local session and returns you to Parent Login, resetting the demonstration.
+
+### Optional checks
+
+- **First-time parent.** Try `000000002` in **Add a Child** to see a failed match before retrying with the correct fictional identifier.
+- **Returning parent.** After SMART approval, enter an incorrect value such as `0001` in **Last four digits of SSN** and click **View record**. The immunization and allergy lists stay closed. The demographics may already be visible because the Patient read has completed.
 
 To test denial, click **Deny** on the sandbox consent screen. The sandbox can stop at its own HTTP 401 response. If it redirects with an OAuth error, the app displays an error and opens no record. Reopen the starting URL to restart.
 
